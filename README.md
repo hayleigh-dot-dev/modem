@@ -12,7 +12,7 @@ app's update function. Modem isn't a router, but it can help you build one!
 
 ## Quickstart
 
-Getting started with modem is easy! Most application's can get by with pattern
+Getting started with modem is easy! Most applications can get by with pattern
 matching on a url's path: no complicated router setup required. Let's see what
 that looks like with modem:
 

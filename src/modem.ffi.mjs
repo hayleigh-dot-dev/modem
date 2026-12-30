@@ -1,15 +1,6 @@
 import { Result$Ok, Result$Error } from "./gleam.mjs";
-import {
-  Option$Some,
-  Option$None,
-  Option$isSome,
-  Option$Some$0,
-} from "../gleam_stdlib/gleam/option.mjs";
-import {
-  Uri$Uri,
-  Uri$Uri$fragment,
-  to_string,
-} from "../gleam_stdlib/gleam/uri.mjs";
+import { Option$Some, Option$None, Option$isSome, Option$Some$0 } from "../gleam_stdlib/gleam/option.mjs";
+import { Uri$Uri, Uri$Uri$fragment, to_string } from "../gleam_stdlib/gleam/uri.mjs";
 
 // CONSTANTS -------------------------------------------------------------------
 
@@ -32,15 +23,14 @@ export const do_initial_uri = () => {
 
 export const do_init = (dispatch, options = defaults) => {
   document.addEventListener("click", (event) => {
-    const a = find_anchor(event.target);
+    const a = find_anchor(event.target, event);
 
     if (!a) return;
     if (!URL.canParse(a.href)) return;
 
     const url = new URL(a.href);
     const uri = uri_from_url(url);
-    const is_external =
-      url.host !== window.location.host || a.target === "_blank";
+    const is_external = url.host !== window.location.host || a.target === "_blank";
 
     if (!options.handle_external_links && is_external) return;
     if (!options.handle_internal_links && !is_external) return;
@@ -148,28 +138,40 @@ export const do_back = (steps) => {
 
 // UTILS -----------------------------------------------------------------------
 
-const find_anchor = (el) => {
+const find_anchor = (el, event) => {
   if (!el || el.tagName === "BODY") {
     return null;
   } else if (el.tagName === "A") {
     return el;
+  } else if (window.customElements.get(el.localName)) {
+    return find_anchor_in_composed_path(event);
   } else {
-    return find_anchor(el.parentElement);
+    return find_anchor(el.parentElement, event);
   }
+};
+
+const find_anchor_in_composed_path = (event) => {
+  const path = event.composedPath();
+
+  for (let i = path.length - 1; i >= 0; i--) {
+    const el = path[i];
+
+    if (el?.tagName === "A") {
+      return el;
+    }
+  }
+
+  return null;
 };
 
 const uri_from_url = (url) => {
   return Uri$Uri(
-    /* scheme   */ url.protocol
-      ? Option$Some(url.protocol.slice(0, -1))
-      : Option$None(),
+    /* scheme   */ url.protocol ? Option$Some(url.protocol.slice(0, -1)) : Option$None(),
     /* userinfo */ Option$None(),
     /* host     */ url.hostname ? Option$Some(url.hostname) : Option$None(),
     /* port     */ url.port ? Option$Some(Number(url.port)) : Option$None(),
     /* path     */ url.pathname,
-    /* query    */ url.search
-      ? Option$Some(url.search.slice(1))
-      : Option$None(),
+    /* query    */ url.search ? Option$Some(url.search.slice(1)) : Option$None(),
     /* fragment */ url.hash ? Option$Some(url.hash.slice(1)) : Option$None(),
   );
 };

@@ -33,6 +33,8 @@ import modem
 pub fn main() {
   let app = lustre.application(init, update, view)
   let assert Ok(_) = lustre.start(app, "#app", Nil)
+
+  Nil
 }
 
 pub type Route {
@@ -40,7 +42,7 @@ pub type Route {
   Wobble
 }
 
-pub fn init(_) -> #(Route, Effect(Msg)) {
+fn init(_) -> #(Route, Effect(Message)) {
   let route =
     modem.initial_uri()
     |> result.map(fn(uri) { uri.path_segments(uri.path) })
@@ -55,7 +57,7 @@ pub fn init(_) -> #(Route, Effect(Msg)) {
   #(route, modem.init(on_url_change))
 }
 
-fn on_url_change(uri: Uri) -> Msg {
+fn on_url_change(uri: Uri) -> Message {
   case uri.path_segments(uri.path) {
     ["wibble"] -> OnRouteChange(Wibble)
     ["wobble"] -> OnRouteChange(Wobble)
@@ -63,26 +65,28 @@ fn on_url_change(uri: Uri) -> Msg {
   }
 }
 
-pub type Msg {
+type Message {
   OnRouteChange(Route)
 }
 
-fn update(_, msg: Msg) -> #(Route, Effect(Msg)) {
-  case msg {
+fn update(_, message: Message) -> #(Route, Effect(Message)) {
+  case message {
     OnRouteChange(route) -> #(route, effect.none())
   }
 }
 
-fn view(route: Route) -> Element(Msg) {
+fn view(route: Route) -> Element(Message) {
   html.div([], [
     html.nav([], [
       html.a([attribute.href("/wibble")], [element.text("Go to wibble")]),
       html.a([attribute.href("/wobble")], [element.text("Go to wobble")]),
     ]),
-    case route {
-      Wibble -> html.h1([], [element.text("You're on wibble")])
-      Wobble -> html.h1([], [element.text("You're on wobble")])
-    },
+    html.h1([], [
+      case route {
+        Wibble -> element.text("You're on wibble")
+        Wobble -> element.text("You're on wobble")
+      },
+    ])
   ])
 }
 ```
@@ -96,7 +100,7 @@ Here's a breakdown of what's happening:
   lets you handle them.
 
 - `on_url_change` is a function we write that takes an incoming [`Uri`](https://hexdocs.pm/gleam_stdlib/gleam/uri.html#Uri)
-  and converts it to our app's `Msg` type.
+  and converts it to our app's `Message` type.
 
 - In our `view` we can just use normal `html.a.` elements: no special link component
   necessary. Pattern matching on the `Route` type lets us render different content

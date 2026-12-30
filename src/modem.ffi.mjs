@@ -28,7 +28,7 @@ export const do_init = (dispatch, options = defaults) => {
     if (!a) return;
     if (!URL.canParse(a.href)) return;
 
-    const url = new URL(a.href);
+    const url = new URL(a.href, window.location.href);
     const uri = uri_from_url(url);
     const is_external = url.host !== window.location.host || a.target === "_blank";
 
